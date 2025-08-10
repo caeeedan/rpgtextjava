@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>RPG Battle Game</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Team Selector Modal -->
+    <div id="team-selector" class="modal">
+        <h2>Select Your Team</h2>
+        <form id="team-form">
+            <div id="team-choices"></div>
+            <button type="submit" class="btn">Confirm Team</button>
+        </form>
+    </div>
+    <!-- Enemy Count & Type Selector Modal -->
+    <div id="enemy-selector" class="modal" style="display:none;">
+        <h2>Select Enemies</h2>
+        <label>Number of Enemies (1-4):</label>
+        <select id="enemy-count" class="btn">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+        </select>
+        <div id="enemy-types"></div>
+        <button id="confirm-enemy" class="btn">Confirm Enemies</button>
+    </div>
+    <!-- Ability Selector Modal -->
+    <div id="ability-modal" class="modal" style="display:none;">
+        <h2>Choose Ability</h2>
+        <div id="ability-list"></div>
+        <button class="btn" id="cancel-ability">Cancel</button>
+    </div>
+    <!-- Enemy Target Selector Modal -->
+    <div id="enemy-target-modal" class="modal" style="display:none;">
+        <h2>Choose Enemy Target</h2>
+        <div id="enemy-target-list"></div>
+        <button class="btn" id="cancel-target">Cancel</button>
+    </div>
+    <!-- Ally Target Selector Modal -->
+    <div id="ally-target-modal" class="modal" style="display:none;">
+        <h2>Choose Ally Target</h2>
+        <div id="ally-target-list"></div>
+        <button class="btn" id="cancel-ally-target">Cancel</button>
+    </div>
+    <!-- Mechanic Modals -->
+    <div id="timed-click-modal" class="modal" style="display:none;">
+        <h2>Timed Click!</h2>
+        <div id="timed-buttons"></div>
+        <div id="timed-result"></div>
+    </div>
+    <div id="spam-click-modal" class="modal" style="display:none;">
+        <h2>Spam Click!</h2>
+        <div id="spam-bar-bg">
+            <div id="spam-bar"></div>
+        </div>
+        <button class="btn" id="spam-click-btn">Click!</button>
+        <div id="spam-result"></div>
+    </div>
+    <div id="hold-timing-modal" class="modal" style="display:none;">
+        <h2>Hold Timing!</h2>
+        <div id="hold-bar-bg">
+            <div id="hold-bar"></div>
+        </div>
+        <button class="btn" id="hold-btn">Hold</button>
+        <div id="hold-result"></div>
+    </div>
+    <!-- Main Game UI -->
+    <div class="game-container" id="game-ui" style="display:none;">
+        <h1>RPG Battle Game</h1>
+        <div class="status">
+            <span id="player-status"></span>
+            <span id="enemy-status" style="float:right;"></span>
+        </div>
+        <div class="attributes">
+            <div id="team-attributes"></div>
+            <div id="enemy-attributes"></div>
+        </div>
+        <div id="skill-points"></div>
+        <div class="log" id="game-log">
+            <p>Welcome to the battle. Choose your team and prepare!</p>
+        </div>
+        <div id="turn-indicator"></div>
+        <div id="ally-choices"></div>
+        <div id="actions" style="display:none;">
+            <button class="btn" id="attack-btn">Attack</button>
+            <button class="btn" id="ability-btn">Ability</button>
+            <button class="btn" id="spare-btn">Spare</button>
+        </div>
+        <div class="timing-bar" id="timing-bar-container" style="display:none;">
+            <div class="bar-bg">
+                <div class="bar" id="timing-bar"></div>
+                <div class="target-zone"></div>
+            </div>
+            <button class="btn" id="stop-bar-btn">Stop Bar</button>
+        </div>
+    </div>
+    <script>
+        // --- Team and Enemy Selection ---
+        const teamSize = 3;
+        const roles = ["Attacker", "Healer", "Support", "Defender"];
+        const abilitiesByRole = {
+            Attacker: ["Sword Blow", "Nuke Attack"],
+            Healer: ["Heal", "Group Heal"],
+            Support: ["Buff", "Debuff"],
+            Defender: ["Shield", "Taunt"]
+        };
+        const enemyTypes = ["Bandit", "Knight"];
+        const teamChoicesDiv = document.getElementById("team-choices");
+        for (let i = 0; i < teamSize; i++) {
+            const memberDiv = document.createElement("div");
+            memberDiv.innerHTML = `
+                <label>Member ${i+1}:</label>
+                <select name="role${i}" class="btn">
+                    ${roles.map(r => `<option value="${r}">${r}</option>`).join("")}
+                </select>
+                <input name="name${i}" type="text" placeholder="Name" required class="btn" style="width:100px;">
+            `;
+            teamChoicesDiv.appendChild(memberDiv);
+        }
+        document.getElementById("team-form").addEventListener("submit", function(e) {
+            e.preventDefault();
+            window.selectedTeam = [];
+            for (let i = 0; i < teamSize; i++) {
+                const role = this[`role${i}`].value;
+                const name = this[`name${i}`].value;
+                window.selectedTeam.push({
+                    role,
+                    name,
+                    hp: role === "Defender" ? 400 : 300,
+                    atk: role === "Attacker" ? 70 : 40,
+                    def: role === "Defender" ? 30 : 10,
+                    alive: true
+                });
+            }
+            document.getElementById("team-selector").style.display = "none";
+            document.getElementById("enemy-selector").style.display = "block";
+            setupEnemyTypeSelectors();
+        });
+
+        function setupEnemyTypeSelectors() {
+            const count = parseInt(document.getElementById("enemy-count").value);
+            const container = document.getElementById("enemy-types");
+            container.innerHTML = "";
+            for (let i = 0; i < count; i++) {
+                const sel = document.createElement("select");
+                sel.className = "btn";
+                sel.id = `enemy-type-${i}`;
+                enemyTypes.forEach(type => {
+                    const opt = document.createElement("option");
+                    opt.value = type;
+                    opt.textContent = type;
+                    sel.appendChild(opt);
+                });
+                container.appendChild(document.createTextNode(`Enemy ${i+1}: `));
+                container.appendChild(sel);
+                container.appendChild(document.createElement("br"));
+            }
+        }
+        document.getElementById("enemy-count").addEventListener("change", setupEnemyTypeSelectors);
+
+        document.getElementById("confirm-enemy").addEventListener("click", function() {
+            const count = parseInt(document.getElementById("enemy-count").value);
+            window.enemies = [];
+            for (let i = 0; i < count; i++) {
+                const type = document.getElementById(`enemy-type-${i}`).value;
+                window.enemies.push({
+                    name: type,
+                    hp: type === "Knight" ? 2000 : 500,
+                    atk: type === "Knight" ? 80 : 65,
+                    def: type === "Knight" ? 20 : 8,
+                    alive: true
+                });
+            }
+            window.teamSkillPoints = 4;
+            document.getElementById("enemy-selector").style.display = "none";
+            document.getElementById("game-ui").style.display = "block";
+            updateStatus();
+            updateAttributes();
+            startGame();
+        });
+
+        // --- Game State ---
+        let currentTurn = 0;
+        let allyPhase = true;
+        let actedAllies = [];
+        let actingAllyIdx = null;
+        let barInterval = null;
+        let barValue = 0;
+        let barActive = false;
+        let pendingAbility = null;
+        let actionLocked = false;
+        let pendingTargetIdx = null; // Track selected enemy for ability
+
+        function updateStatus() {
+            document.getElementById("player-status").textContent =
+                "Team: " + window.selectedTeam.map(m => `${m.name} (${m.role})`).join(", ");
+            document.getElementById("enemy-status").textContent =
+                "Enemies: " + window.enemies.map(e => `${e.name}`).join(", ");
+        }
+        function updateAttributes() {
+            document.getElementById("team-attributes").innerHTML =
+                "<b>Team:</b><br>" +
+                window.selectedTeam.map((m, i) =>
+                    `${m.name} [${m.role}] HP:${m.hp} ATK:${m.atk} DEF:${m.def} ${m.alive ? "" : "(KO)"}`
+                ).join("<br>");
+            document.getElementById("enemy-attributes").innerHTML =
+                `<b>Enemies:</b><br>` +
+                window.enemies.map((e, i) =>
+                    `#${i+1} ${e.name} HP:${e.hp} ATK:${e.atk} DEF:${e.def} ${e.alive ? "" : "(KO)"}`
+                ).join("<br>");
+        }
+        function updateSkillPoints() {
+            document.getElementById("skill-points").innerHTML =
+                `<b>Team Skill Points:</b> ${window.teamSkillPoints}/4`;
+        }
+        function updateTurnIndicator() {
+            document.getElementById("turn-indicator").textContent =
+                allyPhase ? `Ally Phase: Choose an ally to act (${actedAllies.length}/${window.selectedTeam.filter(m=>m.alive).length})`
+                          : `Enemy Phase`;
+        }
+
+        // --- Ally Phase: Choose Ally to Act ---
+        function showAllyChoices() {
+            const container = document.getElementById("ally-choices");
+            container.innerHTML = "";
+            if (!allyPhase) {
+                container.style.display = "none";
+                document.getElementById("actions").style.display = "none";
+                return;
+            }
+            container.style.display = "block";
+            document.getElementById("actions").style.display = "none";
+            window.selectedTeam.forEach((ally, idx) => {
+                if (ally.alive && !actedAllies.includes(idx)) {
+                    const btn = document.createElement("button");
+                    btn.className = "btn";
+                    btn.textContent = `${ally.name} (${ally.role})`;
+                    btn.onclick = function() {
+                        actingAllyIdx = idx;
+                        showActionsForAlly();
+                    };
+                    container.appendChild(btn);
+                }
+            });
+            unlockActions(); // <-- Ensure actions are enabled after each cycle
+        }
+        function showActionsForAlly() {
+            document.getElementById("ally-choices").style.display = "none";
+            document.getElementById("actions").style.display = "block";
+            updateSkillPoints();
+        }
+
+        // --- Enemy Target Selection ---
+        let pendingActionType = null;
+        let pendingAbilityName = null;
+        let pendingAccuracy = null;
+
+        function showEnemyTargetModal(actionType, abilityName, accuracy) {
+            const listDiv = document.getElementById("enemy-target-list");
+            listDiv.innerHTML = "";
+            window.enemies.forEach((enemy, idx) => {
+                if (enemy.alive) {
+                    const btn = document.createElement("button");
+                    btn.className = "btn";
+                    btn.textContent = `#${idx+1} ${enemy.name} (HP:${enemy.hp})`;
+                    btn.onclick = function() {
+                        document.getElementById("enemy-target-modal").style.display = "none";
+                        // For ability, start bar after selecting target
+                        if (actionType === "ability") {
+                            pendingTargetIdx = idx;
+                            startBar();
+                        } else {
+                            resolvePlayerActionWithTarget(actionType, abilityName, null, idx);
+                        }
+                    };
+                    listDiv.appendChild(btn);
+                }
+            });
+            document.getElementById("enemy-target-modal").style.display = "flex";
+        }
+        document.getElementById("cancel-target").addEventListener("click", function() {
+            document.getElementById("enemy-target-modal").style.display = "none";
+            unlockActions();
+        });
+
+        // --- Ally Target Selection ---
+        function showAllyTargetModal(actionType, abilityName, accuracy) {
+            const listDiv = document.getElementById("ally-target-list");
+            listDiv.innerHTML = "";
+            window.selectedTeam.forEach((ally, idx) => {
+                if (ally.alive) {
+                    const btn = document.createElement("button");
+                    btn.className = "btn";
+                    btn.textContent = `${ally.name} (${ally.role})`;
+                    btn.onclick = function() {
+                        document.getElementById("ally-target-modal").style.display = "none";
+                        if (actionType === "ability") {
+                            pendingTargetIdx = idx;
+                            startMechanicForAbility(abilityName, idx, "ally");
+                        }
+                    };
+                    listDiv.appendChild(btn);
+                }
+            });
+            document.getElementById("ally-target-modal").style.display = "flex";
+        }
+        document.getElementById("cancel-ally-target").addEventListener("click", function() {
+            document.getElementById("ally-target-modal").style.display = "none";
+            unlockActions();
+        });
+
+        // --- Timing Bar Mechanic ---
+        function startBar() {
+            barValue = 0;
+            barActive = true;
+            document.getElementById("timing-bar").style.left = "0%";
+            document.getElementById("timing-bar-container").style.display = "block";
+            barInterval = setInterval(() => {
+                if (!barActive) return;
+                barValue += 1;
+                document.getElementById("timing-bar").style.left = `${barValue}%`;
+                if (barValue >= 90) {
+                    stopBar();
+                }
+            }, 20);
+        }
+        function stopBar() {
+            if (!barActive) return;
+            barActive = false;
+            clearInterval(barInterval);
+            document.getElementById("timing-bar-container").style.display = "none";
+            // Calculate accuracy (target zone: 40-60%)
+            let accuracy = 0;
+            if (barValue >= 40 && barValue <= 60) {
+                accuracy = 1.0;
+            } else if (barValue >= 30 && barValue <= 70) {
+                accuracy = 0.7;
+            } else {
+                accuracy = 0.3;
+            }
+            if (pendingAbility) {
+                // If ability needs target, use previously selected enemy
+                const needsTarget = ["Sword Blow", "Nuke Attack", "Debuff"].includes(pendingAbility);
+                if (needsTarget && pendingTargetIdx !== null) {
+                    resolvePlayerActionWithTarget("ability", pendingAbility, accuracy, pendingTargetIdx);
+                    pendingTargetIdx = null;
+                } else {
+                    resolvePlayerAction("ability", pendingAbility, accuracy);
+                }
+                pendingAbility = null;
+            }
+        }
+        document.getElementById("stop-bar-btn").addEventListener("click", stopBar);
+
+        // --- Mechanic Simulators ---
+        function startMechanicForAbility(ability, targetIdx, targetType) {
+            // Map ability to mechanic type
+            let mechanic = "BAR_LINE";
+            if (["Sword Blow", "Shield"].includes(ability)) mechanic = "BAR_LINE";
+            if (["ATK Buff (3 turns)"].includes(ability)) mechanic = "SPAM_CLICK";
+            if (["Heal", "Crit Buff (stackable, 2 turns)", "Defend Ally (2 turns)"].includes(ability)) mechanic = "HOLD_TIMING";
+            if (["Nuke Attack"].includes(ability)) mechanic = "TIMED_CLICK";
+            // Start mechanic modal
+            if (mechanic === "BAR_LINE") startBarLine(ability, targetIdx, targetType);
+            else if (mechanic === "TIMED_CLICK") startTimedClick(ability, targetIdx, targetType);
+            else if (mechanic === "SPAM_CLICK") startSpamClick(ability, targetIdx, targetType);
+            else if (mechanic === "HOLD_TIMING") startHoldTiming(ability, targetIdx, targetType);
+        }
+
+        // --- Bar Line Mechanic ---
+        function startBarLine(ability, targetIdx, targetType) {
+            barValue = 0;
+            barActive = true;
+            document.getElementById("timing-bar").style.left = "0%";
+            document.getElementById("timing-bar-container").style.display = "block";
+            barInterval = setInterval(() => {
+                if (!barActive) return;
+                barValue += 1;
+                document.getElementById("timing-bar").style.left = `${barValue}%`;
+                if (barValue >= 90) stopBarLine(ability, targetIdx, targetType);
+            }, 20);
+            document.body.onkeydown = function(e) {
+                if (e.code === "Space") stopBarLine(ability, targetIdx, targetType);
+            };
+            document.getElementById("stop-bar-btn").onclick = function() {
+                stopBarLine(ability, targetIdx, targetType);
+            };
+        }
+        function stopBarLine(ability, targetIdx, targetType) {
+            if (!barActive) return;
+            barActive = false;
+            clearInterval(barInterval);
+            document.getElementById("timing-bar-container").style.display = "none";
+            document.body.onkeydown = null;
+            let accuracy = 0;
+            if (barValue >= 40 && barValue <= 60) accuracy = 1.0;
+            else if (barValue >= 30 && barValue <= 70) accuracy = 0.7;
+            else accuracy = 0.3;
+            if (targetType === "enemy") resolvePlayerActionWithTarget("ability", ability, accuracy, targetIdx);
+            else resolvePlayerActionWithAllyTarget("ability", ability, accuracy, targetIdx);
+        }
+
+        // --- Timed Click Mechanic ---
+        function startTimedClick(ability, targetIdx, targetType) {
+            let clicks = 0;
+            let total = 5;
+            document.getElementById("timed-buttons").innerHTML = "";
+            document.getElementById("timed-result").textContent = "";
+            document.getElementById("timed-click-modal").style.display = "flex";
+            let btns = [];
+            for (let i = 0; i < total; i++) {
+                const btn = document.createElement("button");
+                btn.className = "btn";
+                btn.textContent = "Click!";
+                btn.style.position = "absolute";
+                btn.style.top = (Math.random() * 200 + 50) + "px";
+                btn.style.left = (Math.random() * 200 + 50) + "px";
+                btn.onclick = function() {
+                    btn.disabled = true;
+                    clicks++;
+                };
+                btns.push(btn);
+                document.getElementById("timed-buttons").appendChild(btn);
+            }
+            setTimeout(() => {
+                document.getElementById("timed-click-modal").style.display = "none";
+                let accuracy = clicks / total;
+                if (targetType === "enemy") resolvePlayerActionWithTarget("ability", ability, accuracy, targetIdx);
+                else resolvePlayerActionWithAllyTarget("ability", ability, accuracy, targetIdx);
+            }, 2000);
+        }
+
+        // --- Spam Click Mechanic ---
+        function startSpamClick(ability, targetIdx, targetType) {
+            let fill = 0;
+            document.getElementById("spam-bar").style.width = "0%";
+            document.getElementById("spam-result").textContent = "";
+            document.getElementById("spam-click-modal").style.display = "flex";
+            let start = Date.now();
+            document.getElementById("spam-click-btn").onclick = function() {
+                fill += 5;
+                document.getElementById("spam-bar").style.width = Math.min(fill, 100) + "%";
+            };
+            setTimeout(() => {
+                document.getElementById("spam-click-modal").style.display = "none";
+                let accuracy = Math.min(fill, 100) / 100;
+                if (targetType === "enemy") resolvePlayerActionWithTarget("ability", ability, accuracy, targetIdx);
+                else resolvePlayerActionWithAllyTarget("ability", ability, accuracy, targetIdx);
+            }, 2000);
+        }
+
+        // --- Hold Timing Mechanic ---
+        function startHoldTiming(ability, targetIdx, targetType) {
+            let hold = 0;
+            let holding = false;
+            document.getElementById("hold-bar").style.width = "0%";
+            document.getElementById("hold-result").textContent = "";
+            document.getElementById("hold-timing-modal").style.display = "flex";
+            document.getElementById("hold-btn").onmousedown = function() {
+                holding = true;
+                hold = 0;
+                holdInterval = setInterval(() => {
+                    if (holding) {
+                        hold += 2;
+                        document.getElementById("hold-bar").style.width = Math.min(hold, 100) + "%";
+                    }
+                }, 20);
+            };
+            document.getElementById("hold-btn").onmouseup = function() {
+                holding = false;
+                clearInterval(holdInterval);
+                document.getElementById("hold-timing-modal").style.display = "none";
+                let accuracy = 0;
+                if (hold >= 80 && hold <= 100) accuracy = 1.0;
+                else if (hold >= 60 && hold < 80) accuracy = 0.7;
+                else accuracy = 0.3;
+                if (targetType === "enemy") resolvePlayerActionWithTarget("ability", ability, accuracy, targetIdx);
+                else resolvePlayerActionWithAllyTarget("ability", ability, accuracy, targetIdx);
+            };
+        }
+
+        // --- Game Loop ---
+        function startGame() {
+            currentTurn = 0;
+            allyPhase = true;
+            actedAllies = [];
+            actingAllyIdx = null;
+            updateTurnIndicator();
+            updateSkillPoints();
+            updateAttributes();
+            showAllyChoices();
+        }
+
+        function unlockActions() {
+            actionLocked = false;
+            document.getElementById("attack-btn").disabled = false;
+            document.getElementById("ability-btn").disabled = false;
+            document.getElementById("spare-btn").disabled = false;
+        }
+        function lockActions() {
+            actionLocked = true;
+            document.getElementById("attack-btn").disabled = true;
+            document.getElementById("ability-btn").disabled = true;
+            document.getElementById("spare-btn").disabled = true;
+        }
+
+        // --- Modified Action Handlers ---
+        document.getElementById("attack-btn").addEventListener("click", function() {
+            if (actionLocked) return;
+            lockActions();
+            showEnemyTargetModal("attack");
+        });
+        document.getElementById("spare-btn").addEventListener("click", function() {
+            if (actionLocked) return;
+            lockActions();
+            resolvePlayerAction("spare");
+        });
+        document.getElementById("ability-btn").addEventListener("click", function() {
+            if (actionLocked) return;
+            showAbilityModal();
+        });
+
+        function showAbilityModal() {
+            const player = window.selectedTeam[actingAllyIdx];
+            const abilityListDiv = document.getElementById("ability-list");
+            abilityListDiv.innerHTML = "";
+            abilitiesByRole[player.role].forEach(ability => {
+                const btn = document.createElement("button");
+                btn.className = "btn";
+                btn.textContent = ability;
+                // Disable if not enough skill points
+                let cost = 2;
+                if (window.teamSkillPoints < cost) {
+                    btn.disabled = true;
+                    btn.title = "Not enough skill points";
+                }
+                btn.onclick = function() {
+                    if (btn.disabled) return;
+                    document.getElementById("ability-modal").style.display = "none";
+                    pendingAbility = ability;
+                    lockActions();
+                    // Targeting logic
+                    const needsEnemyTarget = ["Sword Blow", "Nuke Attack", "Debuff"].includes(ability);
+                    const needsAllyTarget = ["Heal", "Buff", "Defend Ally (2 turns)"].includes(ability);
+                    if (needsEnemyTarget) {
+                        showEnemyTargetModal("ability", ability, null);
+                    } else if (needsAllyTarget) {
+                        showAllyTargetModal("ability", ability, null);
+                    } else {
+                        startMechanicForAbility(ability, actingAllyIdx, "self");
+                    }
+                };
+                abilityListDiv.appendChild(btn);
+            });
+            document.getElementById("ability-modal").style.display = "flex";
+        }
+
+        // --- Action Resolution with Target ---
+        function resolvePlayerActionWithTarget(type, ability, accuracy, enemyIdx) {
+            const player = window.selectedTeam[actingAllyIdx];
+            const target = window.enemies[enemyIdx];
+            let logMsg = "";
+            if (type === "attack") {
+                let damage = Math.max(0, player.atk - target.def);
+                target.hp -= damage;
+                logMsg = `${player.name} attacks ${target.name} for ${damage} damage.`;
+                if (target.hp <= 0) {
+                    target.hp = 0;
+                    target.alive = false;
+                    logMsg += ` ${target.name} is defeated!`;
+                }
+                window.teamSkillPoints = Math.min(window.teamSkillPoints + 1, 4);
+            } else if (type === "ability") {
+                let cost = 2;
+                if (window.teamSkillPoints < cost) {
+                    logMsg = `${player.name} does not have enough Team SP for ${ability}.`;
+                } else {
+                    window.teamSkillPoints -= cost;
+                    let damage = Math.round(player.atk * accuracy);
+                    if (ability === "Sword Blow" || ability === "Nuke Attack") {
+                        target.hp -= damage;
+                        logMsg = `${player.name} uses ${ability}. Deals ${damage} damage to ${target.name}.`;
+                        if (target.hp <= 0) {
+                            target.hp = 0;
+                            target.alive = false;
+                            logMsg += ` ${target.name} is defeated!`;
+                        }
+                    } else if (ability === "Debuff") {
+                        target.atk -= 10;
+                        logMsg = `${player.name} uses Debuff. Enemy ATK -10.`;
+                    }
+                }
+            }
+            document.getElementById("game-log").innerHTML += `<p>${logMsg}</p>`;
+            updateAttributes();
+            updateSkillPoints();
+            actedAllies.push(actingAllyIdx);
+            actingAllyIdx = null;
+            document.getElementById("actions").style.display = "none";
+            // Check if all allies have acted
+            if (actedAllies.length >= window.selectedTeam.filter(m=>m.alive).length) {
+                setTimeout(enemyPhase, 800);
+            } else {
+                updateTurnIndicator();
+                showAllyChoices();
+                unlockActions();
+            }
+        }
+
+        // --- Action Resolution for Ally Target ---
+        function resolvePlayerActionWithAllyTarget(type, ability, accuracy, allyIdx) {
+            const player = window.selectedTeam[actingAllyIdx];
+            const targetAlly = window.selectedTeam[allyIdx];
+            let logMsg = "";
+            let cost = 2;
+            if (window.teamSkillPoints < cost) {
+                logMsg = `${player.name} does not have enough Team SP for ${ability}.`;
+            } else {
+                window.teamSkillPoints -= cost;
+                if (ability === "Heal") {
+                    let healAmt = Math.round(80 * accuracy);
+                    targetAlly.hp = Math.min(targetAlly.hp + healAmt, 300);
+                    logMsg = `${player.name} heals ${targetAlly.name} for ${healAmt} HP.`;
+                } else if (ability === "Buff") {
+                    targetAlly.atk += 10;
+                    logMsg = `${player.name} buffs ${targetAlly.name}'s ATK by 10.`;
+                } else if (ability === "Defend Ally (2 turns)") {
+                    // Set defend status (implement as needed)
+                    logMsg = `${player.name} will defend ${targetAlly.name} for 2 turns.`;
+                }
+            }
+            document.getElementById("game-log").innerHTML += `<p>${logMsg}</p>`;
+            updateAttributes();
+            updateSkillPoints();
+            actedAllies.push(actingAllyIdx);
+            actingAllyIdx = null;
+            document.getElementById("actions").style.display = "none";
+            if (actedAllies.length >= window.selectedTeam.filter(m=>m.alive).length) {
+                setTimeout(enemyPhase, 800);
+            } else {
+                updateTurnIndicator();
+                showAllyChoices();
+                unlockActions();
+            }
+        }
+
+        // --- Original Action Resolution (for non-target actions) ---
+        function resolvePlayerAction(type, ability, accuracy) {
+            const player = window.selectedTeam[actingAllyIdx];
+            let logMsg = "";
+            if (type === "spare") {
+                logMsg = `${player.name} tries to spare the enemy. Nothing happens.`;
+                window.teamSkillPoints = Math.min(window.teamSkillPoints + 1, 4);
+                document.getElementById("game-log").innerHTML += `<p>${logMsg}</p>`;
+                updateAttributes();
+                updateSkillPoints();
+                actedAllies.push(actingAllyIdx);
+                actingAllyIdx = null;
+                document.getElementById("actions").style.display = "none";
+                if (actedAllies.length >= window.selectedTeam.filter(m=>m.alive).length) {
+                    setTimeout(enemyPhase, 800);
+                } else {
+                    updateTurnIndicator();
+                    showAllyChoices();
+                    unlockActions();
+                }
+            } else if (type === "ability") {
+                // Abilities that don't need a target
+                let cost = 2;
+                if (window.teamSkillPoints < cost) {
+                    logMsg = `${player.name} does not have enough Team SP for ${ability}.`;
+                } else {
+                    window.teamSkillPoints -= cost;
+                    if (ability === "Heal" || ability === "Group Heal") {
+                        player.hp = Math.min(player.hp + 50, 300);
+                        logMsg = `${player.name} uses ${ability}. Heals self for 50 HP.`;
+                    } else if (ability === "Buff") {
+                        player.atk += 10;
+                        logMsg = `${player.name} uses Buff. ATK +10.`;
+                    } else if (ability === "Shield") {
+                        player.def += 10;
+                        logMsg = `${player.name} uses Shield. DEF +10.`;
+                    } else if (ability === "Taunt") {
+                        logMsg = `${player.name} uses Taunt.`;
+                    }
+                }
+                document.getElementById("game-log").innerHTML += `<p>${logMsg}</p>`;
+                updateAttributes();
+                updateSkillPoints();
+                actedAllies.push(actingAllyIdx);
+                actingAllyIdx = null;
+                document.getElementById("actions").style.display = "none";
+                if (actedAllies.length >= window.selectedTeam.filter(m=>m.alive).length) {
+                    setTimeout(enemyPhase, 800);
+                } else {
+                    updateTurnIndicator();
+                    showAllyChoices();
+                    unlockActions();
+                }
+            }
+        }
+
+        // --- Enemy Phase with Delay ---
+        function enemyPhase() {
+            allyPhase = false;
+            updateTurnIndicator();
+            let aliveEnemies = window.enemies.filter(e => e.alive);
+            let alivePlayers = window.selectedTeam.filter(m => m.alive);
+            let i = 0;
+            function enemyAttackNext() {
+                if (i >= aliveEnemies.length) {
+                    // Give 1 SP to team (max 4)
+                    window.teamSkillPoints = Math.min(window.teamSkillPoints + 1, 4);
+                    updateAttributes();
+                    updateSkillPoints();
+                    // Check for win/lose
+                    if (window.enemies.every(e => !e.alive)) {
+                        document.getElementById("game-log").innerHTML += `<p>All enemies defeated. You win!</p>`;
+                        return;
+                    }
+                    if (window.selectedTeam.every(m => !m.alive)) {
+                        document.getElementById("game-log").innerHTML += `<p>All team members defeated. Game Over!</p>`;
+                        return;
+                    }
+                    // Next turn: reset for ally phase
+                    setTimeout(() => {
+                        allyPhase = true;
+                        actedAllies = [];
+                        actingAllyIdx = null;
+                        updateTurnIndicator();
+                        showAllyChoices();
+                    }, 1000);
+                    return;
+                }
+                // Each alive enemy attacks a random alive ally
+                alivePlayers = window.selectedTeam.filter(m => m.alive);
+                if (alivePlayers.length === 0) return;
+                const enemy = aliveEnemies[i];
+                const targetIdx = Math.floor(Math.random() * alivePlayers.length);
+                const target = alivePlayers[targetIdx];
+                let damage = Math.max(0, enemy.atk - target.def);
+                target.hp -= damage;
+                let logMsg = `${enemy.name} attacks ${target.name} for ${damage} damage.`;
+                if (target.hp <= 0) {
+                    target.hp = 0;
+                    target.alive = false;
+                    logMsg += ` ${target.name} is KO'd!`;
+                }
+                document.getElementById("game-log").innerHTML += `<p>${logMsg}</p>`;
+                updateAttributes();
+                i++;
+                setTimeout(enemyAttackNext, 700); // Delay between enemy attacks
+            }
+            enemyAttackNext();
+        }
+    </script>
+</body>
+</html>

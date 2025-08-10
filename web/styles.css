@@ -1,0 +1,267 @@
+/* Medieval Fantasy Theme */
+@import url('https://fonts.googleapis.com/css2?family=MedievalSharp&display=swap');
+
+body {
+    font-family: 'MedievalSharp', 'Cinzel', 'Garamond', serif;
+    background: radial-gradient(ellipse at center, #3a2c1a 0%, #1a1208 100%);
+    color: #f5e6c8;
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.game-container {
+    background: url('https://www.transparenttextures.com/patterns/wood.png'), #4b3a1a;
+    background-size: cover;
+    padding: 2em;
+    border-radius: 18px;
+    text-align: center;
+    width: 440px;
+    box-shadow: 0 0 32px #000, 0 0 0 8px #bfa76a inset;
+    border: 3px solid #bfa76a;
+    position: relative;
+}
+
+h1 {
+    font-family: 'MedievalSharp', 'Cinzel', serif;
+    font-size: 2.2em;
+    color: #ffd700;
+    text-shadow: 2px 2px 8px #6b4f1d;
+    margin-bottom: 0.5em;
+    letter-spacing: 2px;
+}
+
+.status {
+    margin-bottom: 1em;
+    font-size: 1.1em;
+    display: flex;
+    justify-content: space-between;
+    color: #e2c275;
+    font-family: 'Cinzel', serif;
+}
+
+button, .btn {
+    background: linear-gradient(90deg, #bfa76a 0%, #8c6e3f 100%);
+    color: #2d1a06;
+    border: 2px solid #e2c275;
+    padding: 10px 24px;
+    margin: 6px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 1em;
+    font-family: 'MedievalSharp', 'Cinzel', serif;
+    font-weight: bold;
+    box-shadow: 0 2px 8px #000;
+    transition: background 0.2s, color 0.2s;
+}
+
+button:hover, .btn:hover {
+    background: linear-gradient(90deg, #ffd700 0%, #bfa76a 100%);
+    color: #6b4f1d;
+}
+
+button:disabled, .btn:disabled {
+    background: #6b4f1d;
+    color: #bfa76a;
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+.log {
+    margin-bottom: 1em;
+    max-height: 180px;
+    overflow-y: auto;
+    text-align: left;
+    font-size: 1em;
+    background: url('https://www.transparenttextures.com/patterns/paper-fibers.png'), #f5e6c8;
+    color: #3a2c1a;
+    padding: 14px;
+    border-radius: 10px;
+    border: 2px solid #bfa76a;
+    box-shadow: 0 0 8px #bfa76a inset;
+}
+
+.attributes {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 1em;
+    font-size: 1em;
+}
+
+#team-attributes, #enemy-attributes {
+    background: url('https://www.transparenttextures.com/patterns/paper-fibers.png'), #e2c275;
+    color: #3a2c1a;
+    padding: 10px 14px;
+    border-radius: 10px;
+    min-width: 140px;
+    border: 2px solid #bfa76a;
+    box-shadow: 0 0 6px #bfa76a inset;
+}
+
+#turn-indicator {
+    margin-bottom: 1em;
+    font-weight: bold;
+    color: #ffd700;
+    font-size: 1.1em;
+    text-shadow: 1px 1px 6px #6b4f1d;
+}
+
+#skill-points {
+    margin-bottom: 1em;
+    font-size: 1.1em;
+    color: #ffd700;
+    font-family: 'Cinzel', serif;
+    text-shadow: 1px 1px 6px #6b4f1d;
+}
+
+#ability-modal,
+#enemy-target-modal,
+#ally-target-modal,
+#timed-click-modal,
+#spam-click-modal,
+#hold-timing-modal {
+    z-index: 200;
+    border: 3px solid #bfa76a;
+    background: url('https://www.transparenttextures.com/patterns/paper-fibers.png'), #f5e6c8;
+    color: #3a2c1a;
+    box-shadow: 0 0 24px #bfa76a;
+    border-radius: 16px;
+    padding: 2em 2em 1em 2em;
+    min-width: 320px;
+}
+
+.modal h2 {
+    margin-bottom: 1em;
+    color: #bfa76a;
+    font-family: 'MedievalSharp', 'Cinzel', serif;
+    font-size: 1.3em;
+    text-shadow: 1px 1px 6px #6b4f1d;
+}
+
+.modal form, .modal select, .modal button {
+    margin-bottom: 1em;
+}
+
+.modal input[type="text"] {
+    margin-left: 8px;
+    padding: 8px;
+    border-radius: 5px;
+    border: 1px solid #bfa76a;
+    background: #f5e6c8;
+    color: #3a2c1a;
+    font-family: 'Cinzel', serif;
+}
+
+#enemy-types select {
+    margin-bottom: 8px;
+}
+
+#ally-choices {
+    margin-bottom: 1em;
+}
+
+#ally-choices .btn {
+    margin: 4px 8px;
+    font-size: 1em;
+}
+
+.timing-bar {
+    margin-top: 20px;
+}
+
+.bar-bg {
+    position: relative;
+    background: linear-gradient(90deg, #bfa76a 0%, #e2c275 100%);
+    height: 24px;
+    width: 100%;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 2px solid #bfa76a;
+    box-shadow: 0 0 8px #bfa76a inset;
+}
+
+.bar {
+    position: absolute;
+    height: 100%;
+    width: 10%;
+    background: linear-gradient(90deg, #ffd700 0%, #bfa76a 100%);
+    left: 0;
+    transition: none;
+    border-radius: 8px;
+    box-shadow: 0 0 8px #ffd700;
+}
+
+.target-zone {
+    position: absolute;
+    left: 40%;
+    width: 20%;
+    height: 100%;
+    background: rgba(0,255,0,0.2);
+    border-left: 2px dashed #3a2c1a;
+    border-right: 2px dashed #3a2c1a;
+}
+
+#spam-bar-bg {
+    position: relative;
+    background: linear-gradient(90deg, #bfa76a 0%, #e2c275 100%);
+    height: 24px;
+    width: 100%;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 2px solid #bfa76a;
+    margin-bottom: 1em;
+}
+
+#spam-bar {
+    position: absolute;
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #ffd700 0%, #bfa76a 100%);
+    left: 0;
+    border-radius: 8px;
+    box-shadow: 0 0 8px #ffd700;
+}
+
+#hold-bar-bg {
+    position: relative;
+    background: linear-gradient(90deg, #bfa76a 0%, #e2c275 100%);
+    height: 24px;
+    width: 100%;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 2px solid #bfa76a;
+    margin-bottom: 1em;
+}
+
+#hold-bar {
+    position: absolute;
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #ffd700 0%, #bfa76a 100%);
+    left: 0;
+    border-radius: 8px;
+    box-shadow: 0 0 8px #ffd700;
+}
+
+/* Timed Click Buttons */
+#timed-buttons .btn {
+    position: absolute;
+    font-size: 1.1em;
+    background: linear-gradient(90deg, #ffd700 0%, #bfa76a 100%);
+    color: #3a2c1a;
+    border: 2px solid #bfa76a;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px #bfa76a;
+}
+
+::-webkit-scrollbar {
+    width: 8px;
+    background: #bfa76a;
+}
+::-webkit-scrollbar-thumb {
+    background: #6b4f1d;
+    border-radius: 8px;
+}
